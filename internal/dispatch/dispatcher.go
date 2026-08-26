@@ -55,6 +55,11 @@ func DefaultPoolSize(n int) int { return n }
 func (d *Dispatcher) Dispatch(ctx context.Context, env *event.Envelope, subIDs []string) (int, error) {
 	delivered := 0
 	for _, subID := range subIDs {
+		// Honor cancellation between deliveries: a cancelled publish context
+		// must stop the fan-out to remaining subscribers.
+		if err := ctx.Err(); err != nil {
+			return delivered, err
+		}
 		h, ok := d.reg.Handler(subID)
 		if !ok {
 			continue
